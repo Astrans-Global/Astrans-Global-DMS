@@ -95,7 +95,8 @@ def main() -> int:
 
     for service in ("server", "webapp"):
         code = run(
-            f"cd /opt/bigcapital && docker compose {COMPOSE_FILES} build {service} 2>&1 | tail -n 100"
+            f"bash -lc 'set -o pipefail; cd /opt/bigcapital && docker compose {COMPOSE_FILES} "
+            f"build {service} 2>&1 | tail -n 120'"
         )
         if code != 0:
             print(f"{service} build failed, aborting.")
