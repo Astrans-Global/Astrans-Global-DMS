@@ -53,6 +53,8 @@ Suggested codes are placeholders; renumber to match accountant preference.
 | 1930 | Seylan Bank | Bank |
 | 1940 | Petty cash Lahiru | Cash |
 | 1941 | Daily Cash / Cash in hand | Cash |
+| 1715 | Cheques in Hand | Other current asset | Post-dated cheques received, not yet realized. **Not** a child of Undeposited Funds (type mismatch; a PDC is not cash). Seeded slug `cheques-in-hand`. |
+| — | Cash in hand — {Agent} | Cash | Created automatically under **Undeposited Funds** (slug `undeposited-funds`) when an agent is saved. Parent and child are both Cash. |
 
 ### Liabilities
 
@@ -62,6 +64,7 @@ Suggested codes are placeholders; renumber to match accountant preference.
 | 2200 | Director Current Account - Nimanda | Long-term liability |
 | 2210 | Director Current Account - Ravindu Nimans | Long-term liability |
 | 2300 | VAT Control Account | Other current liability / tax |
+| 2310 | Customer Advances | Other current liability | Unallocated overpay on post-dated cheques until realized. Seeded slug `customer-advances`. |
 
 ### Equity
 

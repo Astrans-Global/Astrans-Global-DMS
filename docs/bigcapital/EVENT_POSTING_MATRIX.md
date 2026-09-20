@@ -7,7 +7,7 @@ Every row is an **event ledger** posting: stock and/or money effects.
 | # | DMS operational event | Stock effect | Money / GL effect | Bigcapital document / posting |
 |---|----------------------|--------------|-------------------|-------------------------------|
 | 1 | Sale confirmed (order → invoice) | Decrease inventory (if stock item) | Dr AR (what customer owes); Cr Sales / Inventory / COGS at **lot cost**; Cr VAT Control (output); Dr/Cr **4410 Selling price variance** = Secondary P&L | Sales Invoice (+ inventory COGS) |
-| 2 | Customer collection received | None | Dr Bank/Cash; Cr AR | Customer payment / receive payment |
+| 2 | Customer collection received | None | See Phase 2 journals below | Customer payment / receive payment / PD cheque |
 | 3 | Purchase / GRN + supplier bill | Increase inventory | Dr Inventory (or Expense); Dr VAT Paid/input; Cr AP | Purchase bill / bill + inventory receipt |
 | 4 | Supplier payment made | None | Dr AP; Cr Bank/Cash | Vendor payment |
 | 5 | Stock issued to van / route / branch | Transfer or issue between warehouses | Usually no P&L if pure transfer; inventory locations change | Inventory transfer / warehouse transfer |
@@ -17,6 +17,27 @@ Every row is an **event ledger** posting: stock and/or money effects.
 | 9 | Bank / cash transfer | None | Dr Bank A; Cr Bank B | Transfer / journal |
 | 10 | Manual adjustment | Optional | Balancing debits/credits | Manual journal |
 | 11 | Opening balance load (cutover) | Opening stock qty/value | Opening AR/AP/banks/equity/VAT | Opening balances / opening journal |
+
+## Phase 2 collections (Books)
+
+Collections never post VAT. Journals are always balanced.
+
+| Event | Journal | Notes |
+|-------|---------|-------|
+| Cash collection | Dr agent Cash (child of Undeposited Funds); Cr AR | Agent required. Invoice `dueAmount` drops. Excess uses stock Excess Payment dialog (customer credit on CBS immediately). |
+| Bank transfer / bank deposit | Dr selected bank; Cr AR | No agent. Hits CBS immediately. |
+| PD cheque receive | Dr Cheques in Hand (face); Cr AR (allocated); Cr Customer Advances (overpay) | Own document (`pd_cheques`), not Payments Received GL. Outstanding due drops by allocated amount. CBS does **not** show cheque leftover until realized. |
+| Cash mark deposited (one payment) | Native `TransferFromAccount`: Dr bank; Cr that agent cash | AR already moved; do not post AR again. |
+| PD cheque deposited | **No GL** | Status + bank hint only. |
+| PD cheque realized | Dr bank (chosen now); Cr Cheques in Hand (face). Then Dr Customer Advances; Cr AR for parked overpay | Realize date asked (default today). Overpay now visible on CBS. |
+| PD cheque returned (Pending or Deposited only) | Reverse receive; restore invoice paid amounts | Realized is terminal in this phase. |
+
+Aging:
+
+- **Outstanding Aging Summary** — invoice-level remaining AR. Buckets: 0-30, 31-60, 61-80, 81-90, 91-120, 121-150, 151-270, 271-360, >360. Days from **invoice date**. Fully cheque-paid invoices drop off until Returned.
+- **RD Outstanding Aging Summary** — same buckets. **Actual due** = invoice amount minus money that has reached a **bank**.
+- Stock A/R Aging Summary stays in code but is unlinked from the Reports menu.
+- Customer Balance Summary gains an **area** filter. No extra undeposited columns.
 
 ## Posting rules (v1)
 
