@@ -39,6 +39,8 @@ Aging:
 - Stock A/R Aging Summary stays in code but is unlinked from the Reports menu.
 - Customer Balance Summary gains an **area** filter. No extra undeposited columns.
 
+Bank Rec (Books) ticks existing bank GL lines. It does **not** post, reverse, or rewrite any journal in this matrix. Cash hits the bank on deposit; PD cheques hit the bank on realize. See [BANK_REC.md](./BANK_REC.md).
+
 ## Posting rules (v1)
 
 1. **DMS never posts silently to GL** without a mapped event above.  

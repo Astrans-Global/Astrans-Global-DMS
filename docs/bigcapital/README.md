@@ -21,6 +21,7 @@ Accounting core = **Bigcapital** (self-hosted). Distribution ops = **Astrans DMS
 | [MIGRATE_TO_DEDICATED_PC.md](MIGRATE_TO_DEDICATED_PC.md) | Plan: move host from laptop VM to dedicated PC |
 | [EVENT_POSTING_MATRIX.md](EVENT_POSTING_MATRIX.md) | DMS → Bigcapital postings |
 | [PHASE2.md](PHASE2.md) | Collections, PD cheques, aging (Books) |
+| [BANK_REC.md](BANK_REC.md) | Bank Rec — tick bank GL, no new journals |
 | [DMS_SCOPE.md](DMS_SCOPE.md) | What each system owns |
 | [../ops/PHASE1.md](../ops/PHASE1.md) | Phase 1 ops (lots, statuses, 4410, VAT print) |
 | [VAT_SL_1B.md](VAT_SL_1B.md) | Sri Lanka VAT roadmap |

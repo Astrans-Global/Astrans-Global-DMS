@@ -24,11 +24,16 @@ Rollback: git tag `astrans-books-pre-phase2` on the fork, plus a tenant MySQL du
 
 Agent cash accounts are **not** seeded globally; each agent creates a Cash child of Undeposited Funds.
 
+## Bank Rec
+
+See [BANK_REC.md](./BANK_REC.md). Tick-off of bank GL lines only. No new journals. Close only when the difference is 0.00. Reopen last closed Rec only.
+
 ## Tenant migrations
 
 1. `20260920000001_create_sales_agents_and_payment_method.ts`
 2. `20260920000002_create_pd_cheques.ts`
 3. `20260920000003_collection_document_numbers.ts`
+4. `20260923000001_create_bank_reconciliations.ts`
 
 Run on the VM after shipping the fork (`python deploy/bigcapital/deploy-fork.py` plus tenant migrate as usual).
 
