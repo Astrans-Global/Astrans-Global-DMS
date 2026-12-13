@@ -12,7 +12,7 @@ Rollback: git tag `astrans-books-pre-phase2` on the fork, plus a tenant MySQL du
   - Bank methods: bank account required.
   - PD cheque: saves a **cheque document**, not a payment received. Cheque leftover goes to Customer Advances (no Excess Payment dialog).
 - **Sales → Cash in hand** — undeposited cash, one row per invoice allocation. **Mark deposited** on one payment: native bank transfer (`TransferFromAccount`) Dr bank Cr agent cash.
-- **Sales → Cheques in hand** — pending / deposited / realized / returned. Deposit is status only. Realize posts to the bank chosen now. Returned only before Realized. Excel + PDF of the filtered list.
+- **Sales → Cheques in hand** — pending / deposited / realized / returned. Deposit is status only. Realize posts Dr Bank, Cr Cheques in Hand, and moves any leftover from Customer Advances to Accounts Receivable. Returned on a pending or deposited cheque deletes the receive journal and puts the invoices back as unpaid. **Marked realized by mistake** (realized cheques only) deletes that realize journal, drops the line from a draft bank reconciliation, then runs the same return. A closed bank reconciliation that contains the realize line blocks the action until that reconciliation is reopened. There is no bank-fee field. Excel + PDF of the filtered list.
 - **Reports** — Outstanding Aging Summary and RD Outstanding Aging Summary replace A/R Aging in the menu (old route kept). Same buckets including 61-80, 81-90, 91-120. Customer Balance Summary can filter by area.
 
 ## COA (seeded on tenant migrate)
@@ -34,6 +34,7 @@ See [BANK_REC.md](./BANK_REC.md). Tick-off of bank GL lines only. No new journal
 2. `20260920000002_create_pd_cheques.ts`
 3. `20260920000003_collection_document_numbers.ts`
 4. `20260923000001_create_bank_reconciliations.ts`
+5. `20261214000001_supplier_notes_vat_and_disallowed.ts` — supplier note kind, supplier-note VAT snapshot, and bill disallowed VAT. See [VAT_SL_1B.md](./VAT_SL_1B.md).
 
 Run on the VM after shipping the fork (`python deploy/bigcapital/deploy-fork.py` plus tenant migrate as usual).
 
@@ -52,4 +53,4 @@ Each method has its own sequence, so `PAY-00001-BT` and `PAY-00001-BD` can both 
 
 ## Out of scope
 
-VAT on collections, Quotations, bounce after Realized, Card, deleting stock A/R Aging.
+VAT on collections, Quotations, a real bank bounce after the money has cleared (the only correction is **Marked realized by mistake**), Card, deleting stock A/R Aging.
