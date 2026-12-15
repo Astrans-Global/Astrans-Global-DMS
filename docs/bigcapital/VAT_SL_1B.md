@@ -39,7 +39,7 @@ Read-only module on existing snapshots:
 
 ### Supplier note journals (opened documents only)
 
-VAT uses the org default rate (`astrans_ops.default_vat_rate_percent`, fallback 18), on the VAT-excluded amount after line and header discounts — the same figure as `bill_vat_records`. The document total used when a **credit** note is applied to a bill stays the VAT-excluded value. A **debit** note cannot be applied to a bill.
+VAT uses the org default rate (`astrans_ops.default_vat_rate_percent`, fallback 18), on the VAT-excluded amount after line and header discounts — the same figure as `bill_vat_records`. A **credit** note can be applied to a bill or refunded up to its full value including VAT (value after discounts and adjustment, plus the VAT snapshot). Notes opened before the VAT snapshot existed have no VAT row and keep their old limit. A **debit** note cannot be applied to a bill, cannot be refunded, offers no usable credit, and cannot contain stock (inventory) items. Service and expense lines are allowed. Note VAT is calculated line by line, the same way bills do it.
 
 - Supplier **credit** note: Dr Accounts payable (value + VAT), Cr expense or inventory (value), Cr tax payable (VAT). Stock return stays as it already works.
 - Supplier **debit** note: the opposite journal (Dr expense, Dr tax payable, Cr Accounts payable). No stock movement.

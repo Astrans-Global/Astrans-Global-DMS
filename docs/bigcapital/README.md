@@ -22,6 +22,9 @@ Accounting core = **Bigcapital** (self-hosted). Distribution ops = **Astrans DMS
 | [EVENT_POSTING_MATRIX.md](EVENT_POSTING_MATRIX.md) | DMS → Bigcapital postings |
 | [PHASE2.md](PHASE2.md) | Collections, PD cheques, aging (Books) |
 | [BANK_REC.md](BANK_REC.md) | Bank Rec — tick bank GL, no new journals |
+| [RD_REPORTS.md](RD_REPORTS.md) | RD Collection, RD Sales, RD Sales Breakdown: rules, permissions, templates |
+| [HOME_TILES.md](HOME_TILES.md) | Home page tiles and report topics: how to add one, how to undo |
+| [WEBAPP_NGINX_OVERLAY.md](WEBAPP_NGINX_OVERLAY.md) | Nginx pin: service-worker 410, reset page, cache cookie |
 | [DMS_SCOPE.md](DMS_SCOPE.md) | What each system owns |
 | [../ops/PHASE1.md](../ops/PHASE1.md) | Phase 1 ops (lots, statuses, 4410, VAT print) |
 | [VAT_SL_1B.md](VAT_SL_1B.md) | Sri Lanka VAT roadmap |

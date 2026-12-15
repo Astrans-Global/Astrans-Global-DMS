@@ -32,7 +32,7 @@ The "Later" move to a dedicated PC is a locked decision, not just an aspiration 
 1. All Phase 1 work lands as real source changes in the Bigcapital fork (migrations, Nest modules, React screens) — not runtime DOM patches or dist-file swaps.
 2. Prefer short/batched integration jobs (no unpaid Oracle Cloud workarounds).
 3. Secrets in env files only; never commit `.env`.
-4. Code on GitHub: `Astrans-Global/Astrans-Global-DMS` (this repo holds docs + deploy/ops tooling; the Bigcapital fork itself lives in its own repo/branch referenced from `deploy/bigcapital/`).
+4. Code on GitHub: `Astrans-Global/Astrans-Global-DMS` (this repo holds docs + deploy/ops tooling; the Bigcapital fork itself lives in its own repo/branch referenced from `deploy/bigcapital/`). The live compose file list is in [deploy/bigcapital/README.md](../deploy/bigcapital/README.md).
 
 ## Do not
 

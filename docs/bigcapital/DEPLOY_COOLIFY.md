@@ -94,7 +94,8 @@ Optional: disable public signup after first user (`SIGNUP_DISABLED=true`, recrea
 
 | Path | Purpose |
 |------|---------|
-| [../../deploy/bigcapital/README.md](../../deploy/bigcapital/README.md) | Short deploy checklist |
+| [../../deploy/bigcapital/README.md](../../deploy/bigcapital/README.md) | Short deploy checklist and the live compose file list |
+| [WEBAPP_NGINX_OVERLAY.md](WEBAPP_NGINX_OVERLAY.md) | Nginx pin that must stay last in that compose list |
 | [../../deploy/bigcapital/.env.template](../../deploy/bigcapital/.env.template) | Env keys to copy |
 | [../../deploy/bigcapital/install-on-vm.sh](../../deploy/bigcapital/install-on-vm.sh) | Run on the Ubuntu VM |
 
