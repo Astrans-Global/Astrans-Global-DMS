@@ -50,8 +50,8 @@ No database change is involved.
 
 ## Claude image set
 
-A second set of isometric pictures sits next to the current ones. Nothing on the live site uses it until the switch is changed.
+A second set of isometric pictures sits next to the current ones. They use the same navy (and the same gray-blue in dark mode) as the current tiles. Details are other shades of that color, and every shade is lighter when the mouse is over the tile. Nothing on the live site uses this set until the switch is changed.
 
 - Pictures: `packages/webapp/scripts/claude-tiles/` (rebuild with `node packages/webapp/scripts/claude-tiles/build.cjs`).
 - Generated files: `src/static/json/tileIconsClaude.ts` and `src/style/pages/HomePage/_tile-set-claude.scss`.
-- Switch: `src/constants/tileIconSet.ts`. It says `'current'`. Change that one word to `'claude'`, rebuild the web app, and deploy. Change it back to return to the pictures in use today.
+- Switch: `src/constants/tileIconSet.ts`. It says `'claude'`, so the home page uses these pictures. Change that one word to `'current'`, rebuild the web app, and deploy to go back to the older pictures.

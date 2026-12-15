@@ -238,35 +238,37 @@ Pending / Reserved / Invoiced: **no GL**.
 - `YYMMM` is always **today's** date -- the date the number is actually
   generated -- not necessarily the same as the Invoice Date fixed later at
   Delivered.
-- `invoice_no` is **left blank** through Pending/Reserved (Bigcapital's own
-  `sales_invoices` auto-increment setting is no longer used for new
-  invoices -- see "Gotcha" below). Assigned at **Invoiced** (or at
-  **Delivered** if Invoiced was skipped).
-- Revert from Invoiced back to Pending/Reserved **burns** the number (blanks
-  `invoice_no`, sequence does not roll back); next Invoiced/Delivered gets a
-  new one. Invoiced -> Delivered keeps the same number.
+- Pending and Reserved orders get a simple number `PN-0001` (prefix `PN-`,
+  four digits, counted in settings group `pending_sale_orders`). The new
+  invoice form does not show Bigcapital's `INV-00001` preview.
+- The real area number replaces `PN-0001`, a blank number, or an old
+  `INV-00001` at **Invoiced** (or at **Delivered** if Invoiced was skipped).
+- Revert from Invoiced back to Pending/Reserved **burns** the real number
+  (the area sequence does not roll back) and assigns a fresh `PN-` number.
+  Invoiced -> Delivered keeps the same real number.
 - Errors if the customer has no Area, or the Area has no `invoice_number_code`
   set yet, at the moment a number would be assigned.
 
 Implemented (server): `GenerateSaleInvoiceNumberService`
-(`assignNumberIfMissing` / `burnNumber`, both transactional and row-locking
-the area to avoid two invoices racing for the same sequence number), called
-from `InvoiceDmsStatusService.setStatus` on every status transition.
-`CommandSaleInvoiceDTOTransformer` no longer calls Bigcapital's
-`SaleInvoiceIncrement`/`AutoIncrementOrdersService` nor requires
-`invoiceNo` to be present -- both are effectively dormant for Sale Invoices
-now (kept registered/untouched to avoid breaking DI, just unused).
+(`assignNumberIfMissing` / `burnNumber` / `assignPendingNumber`).
+`assignNumberIfMissing` and `burnNumber` run inside the status-change
+transaction and row-lock the area so two invoices cannot take the same
+sequence number. `assignPendingNumber` uses `AutoIncrementOrdersService`
+(group `pending_sale_orders`) and runs when a sale invoice is created or
+edited while it is still Pending or Reserved. A new order ignores any
+invoice number the form sends. Bigcapital's `sales_invoices` auto-increment
+is not used for the number on screen.
 Implemented (webapp): `InvoiceFormInvoiceNumberField` is now a read-only
 display (was a free-text/auto-increment field) showing the assigned number
-or an italic "Assigned automatically once moved to \"Invoiced\"" hint while
-blank.
+or an italic hint that a pending number such as `PN-0001` is assigned
+when you save.
 
 ## Status pipeline
 
 | Status | Number | Stock | GL |
 |--------|--------|-------|----|
-| Pending | no | none | no |
-| Reserved | no | reserved ↑ (float = real − reserved) | no |
+| Pending | PN-0001 | none | no |
+| Reserved | PN-0001 | reserved ↑ (float = real − reserved) | no |
 | Invoiced | yes | stays reserved | no |
 | Delivered | yes; user sets invoice date | real ↓, reserved ↓ | post once |
 
@@ -447,11 +449,15 @@ like a **Pending** invoice on the form (lots, 9-line cap, warehouse, area
 filter, invoice-level tax rate, header discount %). Differences from an
 invoice:
 
+- A new estimate is numbered **EST-00001** (five digits, company-wide).
+  The form shows the next number and it is assigned on save. The counter
+  never goes backwards. This is separate from the invoice's `PN-` number
+  and from the area invoice number.
 - Download is allowed as soon as the estimate is **saved** (no invoice
   number is required).
 - Same VAT / Non-VAT Excel templates as invoices. Title is **TAX ESTIMATE**
-  / **SALE ESTIMATE**. Invoice number and due date print as **N/A**. Mode
-  of Payment is blank.
+  / **SALE ESTIMATE**. The estimate number (`EST-00001`) prints in the
+  invoice-number cell. Due date prints as **N/A**. Mode of Payment is blank.
 - Due date is shown but disabled and always equals the estimate date.
 - Notes default to: "The prices outlined in this quotation are subject to
   change and are valid for acceptance within 14 days." That text prints
@@ -462,7 +468,7 @@ invoice:
 - **Send to pending** opens a new invoice form filled from the estimate
   (customer, warehouse, tax, lots, discounts, notes). Invoice date defaults
   to today and is editable. The user reviews and Save's as a **Pending**
-  invoice (no number, no stock hold, no GL). One estimate → one invoice.
+  invoice (`PN-0001`, no stock hold, no GL). One estimate → one invoice.
   Stock Convert to Invoice is renamed to Send to pending so it cannot
   deliver.
 - Estimates list Table Views: Draft, Delivered, Approved, Rejected,
@@ -481,8 +487,8 @@ and not an estimate. It never converts to an invoice, never posts GL, and
 never moves stock. Company name / Address To / Address Line 1 / Address
 Line 2 are typed boxes (no customer picker).
 
-- Numbering is **QTN-0001**, company-wide, assigned on save, never reused
-  if a quotation is deleted.
+- Numbering is **QT-00001** (five digits), company-wide, assigned on save,
+  never reused if a quotation is deleted. Older rows may still say `QTN-`.
 - Same item table as invoices (price lots, VAT selector) with a **12-line**
   cap to fill `QUOTATION TEMPLATE.xlsx` rows A21–A32.
 - Header discount and adjustment are forced to zero. Note, Narration,
