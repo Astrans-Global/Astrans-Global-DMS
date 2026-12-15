@@ -42,7 +42,7 @@ canonical deploy script (from Windows, VM reachable at `127.0.0.1:2222`):
 python deploy\bigcapital\deploy-fork.py
 ```
 
-It pulls `astrans-main`, rebuilds both images, recreates `server`+`webapp`
+Set `ASTRANS_VM_PASSWORD` first (or pass `--ssh-password`). `--only webapp` is the fast path for UI-only changes and skips the server build. It pulls `astrans-main`, rebuilds the chosen images, recreates them
 with the correct file list (**never** `branding/docker-compose.branding.yml`
 — see "Gotcha" below), and self-checks that every asset the served
 `index.html` references actually returns HTTP 200. If your fork commit adds
@@ -52,7 +52,8 @@ a tenant migration, run that manually first:
 ssh -p 2222 astrans@127.0.0.1
 cd /opt/bigcapital
 docker compose -f docker-compose.prod.yml -f docker-compose.minio.yml \
-  -f docker-compose.restart.yml -f docker-compose.fork-build.yml \
+  -f docker-compose.fork-build.yml -f docker-compose.restart.yml \
+  -f docker-compose.webapp-nginx.yml \
   run --rm --no-deps server node packages/server/dist/cli.js tenants:migrate:latest
 ```
 

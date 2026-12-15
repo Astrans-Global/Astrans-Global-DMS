@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -68,9 +69,18 @@ def main() -> int:
     ap.add_argument("--ssh-host", default="127.0.0.1")
     ap.add_argument("--ssh-port", type=int, default=2222)
     ap.add_argument("--ssh-user", default="astrans")
-    ap.add_argument("--ssh-password", default="Astrans")
+    ap.add_argument(
+        "--ssh-password",
+        default=os.environ.get("ASTRANS_VM_PASSWORD"),
+        help="VM SSH password. Defaults to the ASTRANS_VM_PASSWORD environment variable.",
+    )
     ap.add_argument("--test-email", default="", help="Send forgot-password API call to this email")
     args = ap.parse_args()
+    if not args.ssh_password:
+        ap.error(
+            "no SSH password given. Set the ASTRANS_VM_PASSWORD environment variable "
+            "or pass --ssh-password."
+        )
 
     from_address = args.from_address or args.user
     # Gmail app passwords often pasted with spaces — strip them.

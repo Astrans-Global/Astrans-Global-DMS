@@ -17,24 +17,30 @@ Install once on the Ubuntu VM (see `install-resilience.sh`):
 | Piece | Role |
 |--------|------|
 | `docker-compose.restart.yml` | `restart: unless-stopped` on all long-running services |
+| `docker-compose.webapp-nginx.yml` | Bind-mounts service-worker **410** + reset page so a reboot cannot put back the old nginx that made normal Chrome stick on the logo |
 | `docker-compose.fork-build.yml` | Branded fork images (`astrans/bigcapital-{server,webapp}:local`) — branding/subcategory/pack-size/bug-fixes live in source now, not runtime overlays |
 | `bigcapital.service` | `docker compose up -d` on boot — **must** include `docker-compose.fork-build.yml` and have `BIGCAPITAL_SRC` set as an absolute path in `.env`, or it fails atomically and takes the whole stack down (see `docs/bigcapital/MIGRATE_TO_DEDICATED_PC.md`) |
-| `astrans-books-watchdog.timer` | Every 2 minutes: fix DNS file if missing, restart tunnel if down, compose up if `:8088` unhealthy — **must** use the same file list as `bigcapital.service` (fork-build.yml), or a health blip silently reverts to stock unbranded images |
+| `astrans-books-watchdog.timer` | 30s after boot, then every 2 minutes: fix DNS if missing, restart tunnel if it is not **registered** (Error 1033), start containers if `:8088` is down, restart `bigcapital-server` if `/api/auth/meta` is down. Must use the same compose file list as `bigcapital.service` (fork-build.yml) |
 | `/etc/systemd/resolved.conf.d/astrans-dns.conf` | Prefer `1.1.1.1` / `8.8.8.8` over flaky router DNS |
-| `systemd/cloudflared-override.conf` | Force tunnel `http2` (QUIC flaps through VirtualBox NAT) + `Restart=always` |
+| `systemd/cloudflared-override.conf` | Force tunnel `http2`, `Restart=always`, **TimeoutStartSec=120** (vendor 15s kills the tunnel on slow VM boots → Error 1033) |
+| `systemd/sshd-astrans.conf` | `UseDNS no` so SSH does not stall on NAT reverse DNS after reboot |
 
 The old `docker-compose.webapp-patch.yml` / `docker-compose.server-patch.yml` / `branding/docker-compose.branding.yml` runtime overlays are **retired** — do not add them back to `bigcapital.service` or the watchdog script. Their fixes and branding now live natively in the `Astrans-Global/bigcapital` fork source (`astrans-main` branch).
 
-## Reboot checklist (verified 2026-08-07: public branded login back in ~80s)
+## Reboot checklist (2026-09-19)
 
-After `sudo reboot` (or host restart), everything should recover by itself:
+After a VirtualBox power-off/on, wait **about two minutes**, then open `https://books.astransdms.xyz/auth/login`. If the logo is still up, wait **8 seconds** — it should give way to the login form. Do not keep refreshing during the first minute; that is what taught Chrome to cache the broken splash.
 
-1. **~0–60s** — VM boots, Docker starts all containers (`restart: unless-stopped` + `bigcapital.service`).
-2. **~15–20s after boot** — `cloudflared` registers 4 connections over **http2** (check: `journalctl -u cloudflared -b | grep Registered`).
-3. **~60–90s** — `https://books.astransdms.xyz/auth/login` returns the branded page; API (`/api/auth/meta`) may take ~30s more while `bigcapital-server` warms up.
-4. Nothing to do in the browser: HTML is `no-store`, the inject file is versioned, and `/service-worker.js` returns **410** so stale service workers self-unregister.
+If **Incognito works but the normal Chrome window is still only the logo**, that profile is holding an old service worker. In the *broken* window (not Incognito) open https://books.astransdms.xyz/astrans-reset.html and press **Ctrl+Shift+R**. Wait for the login form.
 
-If it is still down after ~3 minutes:
+1. **~0–40s** — VM boots, `sshd` + `cloudflared` start (`TimeoutStartSec=120`).
+2. **~8s after docker is up** — `bigcapital.service` runs `compose up -d` (short delay so the guest is not stampeded).
+3. **~30s** — watchdog first run: register tunnel if needed, start containers, restart server if `/api/auth/meta` is not 200.
+4. **~60–120s** — branded login form (not just the logo). HTML is `no-store`; `/service-worker.js` returns **410**.
+
+If the logo is still the only thing after ~3 minutes, the guest may have **locked up** (SSH banner never arrives). That is a VirtualBox hang, not a Books bug: reset the VM from VirtualBox, do not keep retrying SSH.
+
+If it is still down after ~3 minutes and SSH works:
 
 ```bash
 ssh -p 2222 astrans@127.0.0.1

@@ -1,18 +1,22 @@
 # Build server/webapp images from our Bigcapital source fork instead of pulling
-# bigcapitalhq/{server,webapp}:latest. Compose with the other prod overlays:
+# bigcapitalhq/{server,webapp}:latest. Live compose set (same files and order as
+# systemd/bigcapital.service and astrans-books-watchdog.sh):
 #
 #   docker compose \
-#     -f docker-compose.prod.yml \
-#     -f docker-compose.restart.yml \
-#     -f docker-compose.fork-build.yml \
-#     -f branding/docker-compose.branding.yml \
+#     --file docker-compose.prod.yml \
+#     --file docker-compose.minio.yml \
+#     --file docker-compose.fork-build.yml \
+#     --file docker-compose.restart.yml \
+#     --file docker-compose.webapp-nginx.yml \
 #     up -d --build
 #
-# BIGCAPITAL_SRC must point at a checkout of Astrans-Global/bigcapital on the
-# `astrans-main` branch (see fork-pipeline docs in docs/bigcapital/README.md).
-# Once this is up and verified, the old runtime patch overlays
-# (docker-compose.server-patch.yml, docker-compose.webapp-patch.yml) should be
-# dropped from the compose command — their fixes now live in source.
+# Never add branding/docker-compose.branding.yml (retired, see README.md Gotcha).
+# The old server-patch / webapp-patch overlays are also retired; their fixes live
+# in the fork source.
+#
+# BIGCAPITAL_SRC must be an ABSOLUTE path to a checkout of Astrans-Global/bigcapital
+# on the `astrans-main` branch (a relative default breaks boot, see
+# docs/bigcapital/MIGRATE_TO_DEDICATED_PC.md).
 services:
   server:
     build:

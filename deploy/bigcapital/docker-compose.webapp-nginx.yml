@@ -1,0 +1,9 @@
+# Keep webapp nginx (service-worker 410 + reset page) across VM reboot.
+# Recreating the container from the image must not lose this — that is what
+# made normal Chrome stick on the logo after every power cycle.
+services:
+  webapp:
+    volumes:
+      - ./webapp-nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./webapp-nginx/astrans-reset.html:/usr/share/nginx/html/astrans-reset.html:ro
+      - ./webapp-nginx/astrans-sw-bust.js:/usr/share/nginx/html/astrans-sw-bust.js:ro

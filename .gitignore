@@ -44,3 +44,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# throwaway VM/diagnostic scripts and screenshots in deploy/bigcapital (never commit)
+/deploy/bigcapital/_*

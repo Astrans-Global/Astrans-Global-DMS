@@ -13,11 +13,19 @@ COMPOSE_FILES=(
   --file docker-compose.minio.yml
   --file docker-compose.fork-build.yml
   --file docker-compose.restart.yml
+  --file docker-compose.webapp-nginx.yml
 )
 LOG_TAG="astrans-books-watchdog"
 BOOKS_URL="${BOOKS_HEALTH_URL:-http://127.0.0.1:8088/}"
+API_URL="${BOOKS_API_HEALTH_URL:-http://127.0.0.1:8088/api/auth/meta}"
+EDGE_URL="${BOOKS_EDGE_HEALTH_URL:-https://books.astransdms.xyz/auth/login}"
 
 log() { logger -t "$LOG_TAG" "$*"; echo "$*"; }
+
+http_code() {
+  local url="$1"
+  curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 8 "$url" || echo 000
+}
 
 need_sudo() {
   if [[ "${EUID}" -eq 0 ]]; then
@@ -45,18 +53,36 @@ EOF
   fi
 }
 
+tunnel_registered() {
+  local since last
+  since=$(systemctl show -p ActiveEnterTimestamp --value cloudflared 2>/dev/null)
+  [[ -n "$since" ]] || return 1
+  last=$(journalctl -u cloudflared --no-pager -o cat --since "$since" 2>/dev/null \
+    | grep -E "Registered tunnel connection|Unregistered tunnel connection|Lost connection with the edge|Connection terminated|Retrying connection" \
+    | tail -n 1) || true
+  [[ "$last" == *"Registered tunnel connection"* && "$last" != *"Unregistered"* ]]
+}
+
 ensure_tunnel() {
-  if systemctl is-active --quiet cloudflared; then
-    return 0
+  if systemctl is-active --quiet cloudflared && tunnel_registered; then
+    local edge
+    edge=$(http_code "$EDGE_URL")
+    # 530 = Cloudflare Error 1033. Ignore 000 (guest DNS/hairpin can fail while the tunnel is fine).
+    if [[ "$edge" == "530" ]]; then
+      log "edge HTTP 530 (tunnel error) — restarting tunnel"
+    else
+      return 0
+    fi
+  else
+    log "cloudflared not registered — restarting"
   fi
-  log "cloudflared not active — restarting"
   need_sudo systemctl reset-failed cloudflared || true
   need_sudo systemctl restart cloudflared || true
-  sleep 3
-  if systemctl is-active --quiet cloudflared; then
+  sleep 5
+  if systemctl is-active --quiet cloudflared && tunnel_registered; then
     log "cloudflared recovered"
   else
-    log "cloudflared still down"
+    log "cloudflared still not registered"
     return 1
   fi
 }
@@ -66,16 +92,33 @@ compose() {
 }
 
 ensure_books() {
-  local code
-  code=$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 8 "$BOOKS_URL" || echo 000)
-  if [[ "$code" == "200" || "$code" == "301" || "$code" == "302" || "$code" == "304" ]]; then
+  local static api
+  static=$(http_code "$BOOKS_URL")
+  if [[ "$static" != "200" && "$static" != "301" && "$static" != "302" && "$static" != "304" ]]; then
+    log "books static health failed (HTTP $static) — start existing containers"
+    # Prefer start over compose up: a full up -d during boot can lock the VM.
+    docker start bigcapital-mysql bigcapital-redis bigcapital-minio bigcapital-gotenberg-1 \
+      bigcapital-server bigcapital-webapp bigcapital-proxy-1 2>/dev/null || true
+    sleep 4
+    static=$(http_code "$BOOKS_URL")
+    if [[ "$static" != "200" && "$static" != "301" && "$static" != "302" && "$static" != "304" ]]; then
+      log "still down after docker start — docker compose up -d"
+      compose up -d || true
+      sleep 5
+      static=$(http_code "$BOOKS_URL")
+    fi
+    log "books static after repair: HTTP $static"
+  fi
+
+  api=$(http_code "$API_URL")
+  if [[ "$api" == "200" ]]; then
     return 0
   fi
-  log "books health failed (HTTP $code) — docker compose up -d"
-  compose up -d || true
-  sleep 5
-  code=$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 8 "$BOOKS_URL" || echo 000)
-  log "books health after compose: HTTP $code"
+  log "books API health failed (HTTP $api) — restart server"
+  docker restart bigcapital-server 2>/dev/null || true
+  sleep 8
+  api=$(http_code "$API_URL")
+  log "books API after server restart: HTTP $api"
 }
 
 main() {

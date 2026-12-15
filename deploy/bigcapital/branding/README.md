@@ -54,7 +54,7 @@ Also keep `MAIL_FROM_NAME` in `.env` aligned with `productNameFull` if you send 
 
 ## How stale-cache protection works (don't undo these)
 
-- `index.html` → `Cache-Control: no-store` (nginx `patches/webapp-nginx/default.conf`), so browsers always fetch a fresh shell.
+- `index.html` → `Cache-Control: no-store` (nginx `webapp-nginx/default.conf`), so browsers always fetch a fresh shell.
 - The inject file is **versioned** (`/brand/astrans-inject-<ts>.js`, immutable); a new `apply-brand.py` run creates a new name, so no client can hold a stale one. Legacy `/brand/inject.js` stays `no-store`.
 - `/service-worker.js` (and `sw.js`, workbox files) return **410** — old CRA service workers in normal browser profiles self-unregister on their update check. The generated `index.html` also unregisters SWs and clears CacheStorage.
 - An inline `<style>` in `index.html` hides stock Bigcapital marks pre-paint, so there is no logo flash while `inject.js` loads.
@@ -63,13 +63,13 @@ Also keep `MAIL_FROM_NAME` in `.env` aligned with `productNameFull` if you send 
 ## Normal Chrome still broken? (one-time reset)
 
 Incognito works but a normal profile doesn’t → that profile still has an old service worker /
-HTTP cache. Open this **once** in the broken normal window (close other Books tabs first):
+HTTP cache. Close other Books tabs, then open this **once in the broken normal window**:
 
 https://books.astransdms.xyz/__astrans_reset
 
 It sends `Clear-Site-Data`, unregisters service workers, then redirects to login. After that,
 normal tabs should match Incognito. First plain visit to `/auth/login` also sends a
-cookie-gated `Clear-Site-Data` wipe (`astrans_cv=6`).
+cookie-gated `Clear-Site-Data` wipe (`astrans_cache_ok`).
 
 ## SPA mounts (strict)
 

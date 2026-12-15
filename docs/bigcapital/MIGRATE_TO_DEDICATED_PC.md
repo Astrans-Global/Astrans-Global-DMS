@@ -43,7 +43,7 @@ separate, explicitly-requested step.
    to `/home/<user>/bigcapital-src` (or wherever `BIGCAPITAL_SRC` should
    point — keep it an **absolute path**, see the note below).
 5. Copy `/opt/bigcapital/*.yml`, `.env` (secrets — transfer securely, don't
-   commit), and `deploy/bigcapital/systemd/*` from the VM to the new host's
+   commit), `webapp-nginx/` too, and `deploy/bigcapital/systemd/*` from the VM to the new host's
    `/opt/bigcapital`.
 
 ## The BIGCAPITAL_SRC lesson (do not repeat)
@@ -59,7 +59,7 @@ host:
    `/opt/bigcapital/.env` **before** the first boot.
 2. Verify with `docker compose --file docker-compose.prod.yml --file
    docker-compose.minio.yml --file docker-compose.fork-build.yml --file
-   docker-compose.restart.yml config` — confirm `context:` resolves to a real
+   docker-compose.restart.yml --file docker-compose.webapp-nginx.yml config` — confirm `context:` resolves to a real
    path, not a dangling relative one.
 3. Test the actual boot path once with `sudo systemctl restart
    bigcapital.service` and confirm `systemctl is-active` reports `active
@@ -75,7 +75,7 @@ host:
    ```
 2. `cd /opt/bigcapital && docker compose --file docker-compose.prod.yml --file
    docker-compose.minio.yml --file docker-compose.fork-build.yml --file
-   docker-compose.restart.yml up -d`
+   docker-compose.restart.yml --file docker-compose.webapp-nginx.yml up -d`
 3. Confirm all containers healthy, `curl -I http://127.0.0.1:8088/` → `200`.
 
 ## Data cutover (MySQL + MinIO)
