@@ -47,3 +47,11 @@ Safe way (keeps history, no force push). From the fork on `astrans-main`:
 Quick VM-only rollback without touching GitHub: SSH to the VM, `cd /home/astrans/bigcapital-src && git fetch --tags origin && git reset --hard astrans-reset-before-home-tiles`, then `python deploy\bigcapital\deploy-fork.py --skip-pull --only webapp`. The next normal deploy pulls `astrans-main` again.
 
 No database change is involved.
+
+## Claude image set
+
+A second set of isometric pictures sits next to the current ones. Nothing on the live site uses it until the switch is changed.
+
+- Pictures: `packages/webapp/scripts/claude-tiles/` (rebuild with `node packages/webapp/scripts/claude-tiles/build.cjs`).
+- Generated files: `src/static/json/tileIconsClaude.ts` and `src/style/pages/HomePage/_tile-set-claude.scss`.
+- Switch: `src/constants/tileIconSet.ts`. It says `'current'`. Change that one word to `'claude'`, rebuild the web app, and deploy. Change it back to return to the pictures in use today.
